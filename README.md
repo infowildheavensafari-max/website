@@ -1,32 +1,46 @@
-# Wild Heaven Safari: React website + payment backend
+# Wild Heaven Safari Bardiya Resort: Website
 
-    wild-heaven-resort/
-      client/   React (Vite) website
-      server/   Node + Express API: price check, payment session, payment webhook
+React 18 + Vite frontend with a small Express API for enquiries and a staff dashboard.
+Built to the *Website Improvement & Redevelopment Report*: WhatsApp-first, manual confirmation, no online payments in release one.
 
-## Run on your computer
-1. Install Node.js 18+.
-2. `npm run install:all`
-3. `cp server/.env.example server/.env` and fill in the keys.
-4. Terminal 1: `npm run dev:server` (port 3000)
-5. Terminal 2: `npm run dev:client`, then open http://localhost:5173
+## Quick start
+```bash
+npm install
+cp .env.example .env        # edit values
+npm run dev                 # frontend on http://localhost:5173
+npm run server:dev          # API on http://localhost:8080 (separate terminal)
+```
+Without `VITE_API_URL` the site still works: enquiries open WhatsApp with a prefilled message (not stored).
 
-## Deploy (one server runs everything)
-`npm run install:all && npm run build`, then `npm start`.
-On Render or Railway use that install/build command and `npm start` as the start command.
-Set the variables from `server/.env.example` on the host, and set BASE_URL to your real https address.
+## Before launch: confirm with management (all in `src/data/site.js`)
+- Final domain, email address, which phone number is WhatsApp-enabled
+- Room types, capacities, and **prices** (`rate: null` means "quoted on enquiry")
+- Check-in/out times, dining details, real room and food photos
+- Genuine guest reviews (`TESTIMONIALS`)
+- Privacy / terms / cancellation text (`src/pages/Legal.jsx`) reviewed locally
+- Update domain in `public/sitemap.xml`, `public/robots.txt`, `index.html`
 
-## Add your photos
-Copy photos into `client/public/images/` and list them in `client/src/images.js` (for example `hero: '/images/hero.jpg'`).
+## Deploy
+**Frontend, Vercel** (dev/preview): import the repo; framework Vite; build `npm run build`; output `dist`.
+Env: `VITE_API_URL`, `VITE_WHATSAPP_NUMBER`, `VITE_GA_ID`. `vercel.json` handles SPA routing.
 
-## Change prices or text
-Prices: `server/server.js` (the real prices) and `client/src/pricing.js` (what guests see). Keep both the same.
-Text: `client/src/App.jsx`.
+**Frontend + API, Render**: `render.yaml` is a Blueprint (static site + Node web service).
+API env: `ADMIN_TOKEN` (long random string), `ALLOWED_ORIGINS` (your site URLs, comma-separated), `DATABASE_URL` (Render PostgreSQL).
+Without `DATABASE_URL` the API uses a JSON file, which is for testing only and is wiped on Render redeploys.
 
-## Payments
-Card numbers never touch your site. The guest is sent to the payment provider's hosted page; the server marks the
-booking paid only when the provider's webhook confirms it. The code uses Stripe as a working example. For Global IME
-Bank's CyberSource-based gateway, replace only `createPaymentSession()` and the webhook route in `server/server.js`
-using the integration document and test credentials the bank gives you.
+## Staff dashboard
+Open `/admin`, enter `ADMIN_TOKEN`. Search, filter, change status, export CSV.
+(Single shared token for release one. Move to individual staff logins with roles when more staff need access.)
 
-Not done yet: confirmation emails, a real database (bookings.json is only for testing), and Terms, Refund and Privacy pages.
+## Structure
+```
+src/data/site.js      business facts, rooms, experiences, images
+src/pages/            one file per route
+src/components/       Layout, forms, shared bits
+server/               Express API (Zod validation, rate limit, Helmet, CORS, Postgres/JSON store)
+```
+
+## Notes
+- Analytics events: whatsapp_click, enquiry_form_start, enquiry_submit_success, travel_partner_submit, phone_click, email_click, brochure_download.
+- Trade brochure link points to `/wild-heaven-travel-trade-brochure.pdf`. Add the PDF to `public/` when ready.
+- Pages are client-rendered. For stronger SEO later, add pre-rendering or move to a framework with SSR.
